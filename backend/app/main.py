@@ -1,52 +1,46 @@
-"""FastAPI application entry point for CampusFix."""
-
-from contextlib import asynccontextmanager
-from typing import AsyncIterator
-
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pymongo.errors import PyMongoError
 
-from app.api.router import api_v1_router
-from app.core.config import get_settings
-from app.core.exceptions import register_exception_handlers
-from app.database.mongodb import mongo_manager
+from app.database import check_database_connection
+from app.routes import issues
+
+app = FastAPI(
+    title="CampusFix API",
+    version="1.0.0",
+    description="Backend REST API for CampusFix campus issue reporting and management.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Manage startup and shutdown lifecycle hooks for MongoDB."""
-    mongo_manager.connect()
-    try:
-        yield
-    finally:
-        mongo_manager.close()
-
-
-def create_app() -> FastAPI:
-    """Create and configure the FastAPI application instance."""
-    settings = get_settings()
-
-    application = FastAPI(
-        title=settings.app_name,
-        version=settings.app_version,
-        description=(
-            "REST API for CampusFix — Smart Campus Issue Reporting and Resolution Platform "
-            "(SWYNEX Technologies Internship Task 1 Starter)."
-        ),
-        lifespan=lifespan,
+@app.exception_handler(PyMongoError)
+async def pymongo_exception_handler(_request: Request, _exc: PyMongoError):
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": "Database connection error"},
     )
 
-    application.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origin_list,
-        allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
-    )
 
-    register_exception_handlers(application)
-    application.include_router(api_v1_router, prefix=settings.api_v1_prefix)
-    return application
+@app.get(
+    "/api/v1/health",
+    tags=["Health"],
+    summary="Health check",
+    description="Check API status and MongoDB database connectivity.",
+)
+def health_check():
+    db_connected = check_database_connection()
+    return {
+        "status": "ok" if db_connected else "degraded",
+        "database": "connected" if db_connected else "disconnected",
+    }
 
 
-app = create_app()
+app.include_router(issues.router, prefix="/api/v1")

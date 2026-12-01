@@ -1,38 +1,78 @@
-# CampusFix Backend (FastAPI + PyMongo)
+# CampusFix Backend API
 
-Starter backend service for **CampusFix — Smart Campus Issue Reporting and Resolution Platform**.
+CampusFix is a smart campus issue reporting and resolution platform built for the SWYNEX Technologies Full Stack Development Internship (Task 2: Backend API and Database).
 
-## Architecture Layout
+## Technology Stack
 
-- `app/main.py`: FastAPI entry point, CORS setup, lifespan hooks, exception handlers, and `/api/v1` router registration.
-- `app/core/`: Environment configuration (`config.py`), JWT & password security (`security.py`), RBAC dependencies (`dependencies.py`), and centralized exception definitions (`exceptions.py`).
-- `app/database/`: PyMongo client lifecycle (`mongodb.py`) and collection index definitions (`indexes.py`).
-- `app/models/`: Domain enums (`UserRole`, `IssueStatus`, `IssuePriority`, `AssignmentStatus`, `NotificationType`) and collection name constants.
-- `app/schemas/`: Pydantic request/response contracts matching [docs/04-api-documentation.md](../docs/04-api-documentation.md).
-- `app/repositories/`: PyMongo repository base class and domain repository skeletons.
-- `app/services/`: Business logic service layer (contains workflow transition rules and clearly marked Task 1 placeholder methods).
-- `app/api/routes/`: Versioned REST route modules exposed in OpenAPI / Swagger UI.
-- `tests/`: Pytest unit and FastAPI `TestClient` smoke tests.
+- **Python**
+- **FastAPI**
+- **MongoDB** (local or MongoDB Atlas)
+- **PyMongo**
+- **Pydantic**
+- **Uvicorn**
+- **Pytest** & **HTTPX**
 
-## Implementation Status (Task 1)
+## Folder Structure
 
-- **Implemented in Starter:** Settings loader, MongoDB connection helper, `/api/v1/health` endpoint, password hashing & JWT utilities, RBAC dependency guards, centralized error handler, workflow transition validator, OpenAPI schemas, and unit/smoke tests.
-- **Placeholders for Subsequent Tasks:** Domain CRUD persistence in `auth`, `users`, `issues`, `assignments`, `categories`, `locations`, `notifications`, `feedback`, `analytics`, and `audit_logs` currently return `501 Not Implemented` or raise `NotImplementedFeatureError` where MongoDB persistence is not yet wired.
+```text
+backend/
+├── app/
+│   ├── main.py            # FastAPI application entry point and health endpoint
+│   ├── database.py        # PyMongo client and database connection helpers
+│   ├── models/
+│   │   └── issue.py       # Pydantic models and validation rules
+│   └── routes/
+│       └── issues.py      # Issue CRUD API endpoints
+├── tests/
+│   └── test_issues.py     # Pytest API & validation tests (mocked DB)
+├── .env.example
+├── requirements.txt
+└── README.md
+```
 
-## Local Setup
+## MongoDB Configuration
+
+Create a `.env` file in `backend/` based on `.env.example`:
+
+```env
+MONGODB_URI=mongodb://localhost:27017
+DATABASE_NAME=campusfix
+```
+
+For MongoDB Atlas, replace `MONGODB_URI` with your `mongodb+srv://...` connection string (never commit `.env` to Git).
+
+## Installation & Running Locally
 
 ```bash
+cd backend
 python -m venv .venv
-# Windows PowerShell: .\.venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
+
+# Windows (PowerShell)
+.\.venv\Scripts\Activate.ps1
+# macOS / Linux
+source .venv/bin/activate
+
 pip install -r requirements.txt
 cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-Interactive API docs will be available at:
-- Swagger UI: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
+## API Endpoints
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | Check API and MongoDB connection status |
+| `POST` | `/api/v1/issues` | Create a new campus issue |
+| `GET` | `/api/v1/issues` | List issues with pagination and optional `status` / `category` filters |
+| `GET` | `/api/v1/issues/{issue_id}` | Get a single issue by MongoDB ObjectId |
+| `PATCH` | `/api/v1/issues/{issue_id}` | Update allowed issue fields |
+| `DELETE` | `/api/v1/issues/{issue_id}` | Delete an issue by ObjectId |
+
+## Swagger Documentation
+
+With the server running, open:
+
+- **Swagger UI:** http://127.0.0.1:8000/docs
 
 ## Running Tests
 

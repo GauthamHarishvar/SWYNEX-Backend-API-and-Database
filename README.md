@@ -73,17 +73,14 @@ See [docs/02-system-architecture.md](docs/02-system-architecture.md) for archite
 SWYNEX-CampusFix/
 ├── backend/
 │   ├── app/
-│   │   ├── api/
-│   │   │   └── routes/          # Modular FastAPI route handlers (health, auth, users, issues, etc.)
-│   │   ├── core/                # Settings, security (JWT/hashing), RBAC dependencies, exceptions
-│   │   ├── database/            # MongoDB connection manager & index initialization
-│   │   ├── models/              # Domain enums & MongoDB document constants
-│   │   ├── schemas/             # Pydantic request/response schemas
-│   │   ├── services/            # Business logic layer (starter services & placeholders)
-│   │   ├── repositories/        # PyMongo data access repositories
-│   │   ├── utils/               # Helpers (ObjectId validation, issue number formatting)
-│   │   └── main.py              # FastAPI entry point & router registration
-│   ├── tests/                   # Pytest unit & API smoke tests
+│   │   ├── models/
+│   │   │   └── issue.py         # Pydantic models & validation rules
+│   │   ├── routes/
+│   │   │   └── issues.py        # Issue CRUD REST endpoints
+│   │   ├── database.py          # PyMongo client & MongoDB connection helpers
+│   │   └── main.py              # FastAPI entry point & health check route
+│   ├── tests/
+│   │   └── test_issues.py       # Pytest CRUD & validation tests (mocked DB)
 │   ├── requirements.txt
 │   ├── .env.example
 │   └── README.md
@@ -197,16 +194,8 @@ The frontend dev server runs at `http://localhost:5173`.
 
 | Variable | Description | Example |
 | --- | --- | --- |
-| `APP_NAME` | Application display name | `CampusFix API` |
-| `APP_ENV` | Environment (`development`, `staging`, `production`) | `development` |
-| `API_V1_PREFIX` | Base prefix for v1 routes | `/api/v1` |
-| `MONGODB_URI` | MongoDB connection string | `mongodb://localhost:27017` |
-| `MONGODB_DB_NAME` | Target MongoDB database name | `campusfix` |
-| `JWT_SECRET_KEY` | Cryptographic secret for signing JWTs | `replace-with-secure-random-hex` |
-| `JWT_ALGORITHM` | JWT signing algorithm | `HS256` |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Token expiration lifetime in minutes | `60` |
-| `CORS_ORIGINS` | Comma-separated allowed frontend origins | `http://localhost:5173` |
-| `MAX_UPLOAD_SIZE_MB` | Maximum attachment file size in MB | `5` |
+| `MONGODB_URI` | Local MongoDB or MongoDB Atlas connection string | `mongodb://localhost:27017` |
+| `DATABASE_NAME` | Target MongoDB database name | `campusfix` |
 
 ### Frontend (`frontend/.env.example`)
 
@@ -217,23 +206,34 @@ The frontend dev server runs at `http://localhost:5173`.
 
 ---
 
-## API Documentation Access
+## API Documentation & Endpoints (Task 2)
 
-Once the FastAPI backend is running, interactive OpenAPI documentation is automatically exposed at:
+Once the FastAPI backend is running (`http://127.0.0.1:8000`), interactive OpenAPI documentation is available at:
 
-- **Swagger UI:** `http://localhost:8000/docs`
-- **ReDoc:** `http://localhost:8000/redoc`
-- **OpenAPI JSON:** `http://localhost:8000/openapi.json`
+- **Swagger UI:** http://127.0.0.1:8000/docs
+- **ReDoc:** http://127.0.0.1:8000/redoc
+
+Implemented backend endpoints:
+- `GET /api/v1/health` — API and MongoDB connectivity check
+- `POST /api/v1/issues` — Create a new issue
+- `GET /api/v1/issues` — List issues with pagination and `status`/`category` filters
+- `GET /api/v1/issues/{issue_id}` — Retrieve issue by ObjectId
+- `PATCH /api/v1/issues/{issue_id}` — Update editable issue fields
+- `DELETE /api/v1/issues/{issue_id}` — Delete an issue
+
+Run backend tests with:
+
+```bash
+cd backend
+pytest -v
+```
 
 ---
 
-## Starter Status Notice
+## Project Status
 
-This repository delivers **Task 1 (Project Architecture & Starter Setup)**:
-- Complete architecture, database, API, workflow, and frontend specifications are provided in `docs/`.
-- The backend includes a runnable FastAPI skeleton with configuration, health check, centralized exception handling, JWT/password security utilities, Pydantic schemas, and clearly marked placeholder/starter routers, services, and repositories.
-- The frontend includes a buildable Vite + React + TypeScript + Tailwind CSS skeleton with routing, Axios client, AuthContext, responsive dashboard layout, and role-based placeholder pages.
-- Full business persistence across all CRUD modules is intentionally scoped for subsequent internship implementation tasks.
+- **Task 1 (Completed):** System architecture, MongoDB schema design, REST API specification, frontend wireframes, and starter UI.
+- **Task 2 (Completed):** Simplified FastAPI + PyMongo backend with Pydantic validation, Issue CRUD endpoints, `/api/v1/health`, and mocked Pytest suite.
 
 ---
 

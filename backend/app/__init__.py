@@ -1,1 +1,0 @@
-"""CampusFix FastAPI backend package."""
